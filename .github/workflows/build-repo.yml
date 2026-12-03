@@ -26,17 +26,53 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y dpkg-dev apt-utils
 
-      - name: Build repository
+      - name: Build and validate flat Cydia repository
+        shell: bash
         run: |
+          set -euo pipefail
+
           mkdir -p debs
           touch .nojekyll
+
+          # Stop the build if there are no packages to publish.
+          if ! find debs -maxdepth 1 -type f -name '*.deb' -print -quit | grep -q .; then
+            echo "::error::No .deb files found in debs/"
+            exit 1
+          fi
+
+          # Build the package indexes at the repository root.
           dpkg-scanpackages --multiversion debs /dev/null > Packages
-          gzip -9kf Packages
+          gzip -9 -n -c Packages > Packages.gz
+
+          # Basic checks: indexes must not be empty and every Filename must exist.
+          test -s Packages
+          test -s Packages.gz
+          while IFS= read -r package_path; do
+            test -f "$package_path" || {
+              echo "::error::Missing package file: $package_path"
+              exit 1
+            }
+          done < <(awk -F': ' '/^Filename: / {print $2}' Packages)
+
+          # Generate Release in a clean temporary directory so it never
+          # includes a stale/self-referential checksum for the Release file.
+          release_dir="$(mktemp -d)"
+          cp Packages Packages.gz "$release_dir/"
           apt-ftparchive \
             -o APT::FTPArchive::Release::Origin="Huyzen-dev" \
             -o APT::FTPArchive::Release::Label="HuyRepo" \
             -o APT::FTPArchive::Release::Suite="stable" \
-            release . > Release
+            -o APT::FTPArchive::Release::Codename="stable" \
+            -o APT::FTPArchive::Release::Architectures="iphoneos-arm" \
+            -o APT::FTPArchive::Release::Description="HuyRepo Cydia repository" \
+            release "$release_dir" > Release
+          rm -rf "$release_dir"
+
+          # Confirm that the flat-repository entry points exist in the build.
+          test -s Release
+          grep -q '^Origin: Huyzen-dev$' Release
+          grep -q '^Label: HuyRepo$' Release
+          grep -q '^Architectures: iphoneos-arm$' Release
 
       - uses: actions/configure-pages@v5
 
