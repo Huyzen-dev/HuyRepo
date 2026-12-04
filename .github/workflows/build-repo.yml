@@ -34,7 +34,8 @@ jobs:
           mkdir -p debs
           touch .nojekyll
 
-          if ! find debs -maxdepth 1 -type f -name '*.deb' -print -quit | grep -q .; then
+          deb_count="$(find debs -maxdepth 1 -type f -name '*.deb' | wc -l)"
+          if [ "$deb_count" -eq 0 ]; then
             echo "::error::No .deb files found in debs/"
             exit 1
           fi
@@ -46,6 +47,23 @@ jobs:
           test -s Packages
           test -s Packages.gz
           test -s Packages.bz2
+
+          pkg_count="$(grep -c '^Package: ' Packages)"
+          if [ "$pkg_count" -ne "$deb_count" ]; then
+            echo "::error::Expected $deb_count package entries, found $pkg_count"
+            exit 1
+          fi
+
+          unique_count="$(awk '/^Package: / {print $2}' Packages | sort -u | wc -l)"
+          if [ "$unique_count" -ne "$pkg_count" ]; then
+            echo "::error::Duplicate Package identifiers found"
+            exit 1
+          fi
+
+          awk '/^Architecture: / { if ($2 != "iphoneos-arm") exit 1; n++ } END { if (n == 0) exit 1 }' Packages
+
+          gzip -cd Packages.gz | cmp - Packages
+          bzip2 -cd Packages.bz2 | cmp - Packages
 
           while IFS= read -r package_path; do
             test -f "$package_path" || {
@@ -60,7 +78,9 @@ jobs:
             -o APT::FTPArchive::Release::Origin="Huyzen-dev" \
             -o APT::FTPArchive::Release::Label="HuyRepo" \
             -o APT::FTPArchive::Release::Suite="stable" \
+            -o APT::FTPArchive::Release::Version="1.0" \
             -o APT::FTPArchive::Release::Codename="stable" \
+            -o APT::FTPArchive::Release::Components="main" \
             -o APT::FTPArchive::Release::Architectures="iphoneos-arm" \
             -o APT::FTPArchive::Release::Description="HuyRepo Cydia repository" \
             release "$release_dir" > Release
@@ -69,6 +89,10 @@ jobs:
           test -s Release
           grep -q '^Origin: Huyzen-dev$' Release
           grep -q '^Label: HuyRepo$' Release
+          grep -q '^Suite: stable$' Release
+          grep -q '^Version: 1.0$' Release
+          grep -q '^Codename: stable$' Release
+          grep -q '^Components: main$' Release
           grep -q '^Architectures: iphoneos-arm$' Release
 
       - uses: actions/configure-pages@v5
