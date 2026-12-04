@@ -6,12 +6,16 @@ Personal Cydia/APT repository for iOS tweaks.
 
 `https://huyzen-dev.github.io/HuyRepo/`
 
-This is a **flat repository**. The package indexes and Release file are published at the repository root:
+This is a **flat repository**. Add the URL above as the source in Cydia. Its APT distribution offset is `./`; do not add the GitHub repository URL or the account homepage URL.
 
+The published root contains:
+
+- `Release`
 - `Packages`
 - `Packages.gz`
-- `Release`
+- `Packages.bz2`
+- `debs/`
 
-Packages are built automatically from the `debs/` folder whenever changes are pushed to the `main` branch.
+Packages are generated automatically from the `debs/` folder whenever changes are pushed to the `main` branch. The workflow checks package-index consistency, unique package identifiers, architecture values, package paths, and Release metadata before publishing GitHub Pages.
 
-For an iPhone running iOS 12, packages still need to be compatible with the device and firmware. A successful repository refresh does not guarantee that every listed tweak is compatible.
+All package records currently use the `iphoneos-arm` architecture. This does **not** guarantee that every tweak is compatible with every iOS version or device. Check each package's firmware requirements and dependencies before installing it.
