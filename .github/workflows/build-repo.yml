@@ -24,7 +24,7 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y dpkg-dev apt-utils
+          sudo apt-get install -y dpkg-dev apt-utils bzip2
 
       - name: Build and validate flat Cydia repository
         shell: bash
@@ -34,19 +34,19 @@ jobs:
           mkdir -p debs
           touch .nojekyll
 
-          # Stop the build if there are no packages to publish.
           if ! find debs -maxdepth 1 -type f -name '*.deb' -print -quit | grep -q .; then
             echo "::error::No .deb files found in debs/"
             exit 1
           fi
 
-          # Build the package indexes at the repository root.
           dpkg-scanpackages --multiversion debs /dev/null > Packages
           gzip -9 -n -c Packages > Packages.gz
+          bzip2 -9 -c Packages > Packages.bz2
 
-          # Basic checks: indexes must not be empty and every Filename must exist.
           test -s Packages
           test -s Packages.gz
+          test -s Packages.bz2
+
           while IFS= read -r package_path; do
             test -f "$package_path" || {
               echo "::error::Missing package file: $package_path"
@@ -54,10 +54,8 @@ jobs:
             }
           done < <(awk -F': ' '/^Filename: / {print $2}' Packages)
 
-          # Generate Release in a clean temporary directory so it never
-          # includes a stale/self-referential checksum for the Release file.
           release_dir="$(mktemp -d)"
-          cp Packages Packages.gz "$release_dir/"
+          cp Packages Packages.gz Packages.bz2 "$release_dir/"
           apt-ftparchive \
             -o APT::FTPArchive::Release::Origin="Huyzen-dev" \
             -o APT::FTPArchive::Release::Label="HuyRepo" \
@@ -68,7 +66,6 @@ jobs:
             release "$release_dir" > Release
           rm -rf "$release_dir"
 
-          # Confirm that the flat-repository entry points exist in the build.
           test -s Release
           grep -q '^Origin: Huyzen-dev$' Release
           grep -q '^Label: HuyRepo$' Release
