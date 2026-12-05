@@ -5,18 +5,18 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
+# Prevent overlapping production deployments without cancelling a deployment
+# after its artifact has already been uploaded.
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
 
     steps:
       - uses: actions/checkout@v6
@@ -74,15 +74,15 @@ jobs:
 
           release_dir="$(mktemp -d)"
           cp Packages Packages.gz Packages.bz2 "$release_dir/"
-          apt-ftparchive \
-            -o APT::FTPArchive::Release::Origin="Huyzen-dev" \
-            -o APT::FTPArchive::Release::Label="HuyRepo" \
-            -o APT::FTPArchive::Release::Suite="stable" \
-            -o APT::FTPArchive::Release::Version="1.0" \
-            -o APT::FTPArchive::Release::Codename="stable" \
-            -o APT::FTPArchive::Release::Components="main" \
-            -o APT::FTPArchive::Release::Architectures="iphoneos-arm" \
-            -o APT::FTPArchive::Release::Description="HuyRepo Cydia repository" \
+          apt-ftparchive \\
+            -o APT::FTPArchive::Release::Origin="Huyzen-dev" \\
+            -o APT::FTPArchive::Release::Label="HuyRepo" \\
+            -o APT::FTPArchive::Release::Suite="stable" \\
+            -o APT::FTPArchive::Release::Version="1.0" \\
+            -o APT::FTPArchive::Release::Codename="stable" \\
+            -o APT::FTPArchive::Release::Components="main" \\
+            -o APT::FTPArchive::Release::Architectures="iphoneos-arm" \\
+            -o APT::FTPArchive::Release::Description="HuyRepo Cydia repository" \\
             release "$release_dir" > Release
           rm -rf "$release_dir"
 
@@ -95,13 +95,30 @@ jobs:
           grep -q '^Components: main$' Release
           grep -q '^Architectures: iphoneos-arm$' Release
 
-      - uses: actions/configure-pages@v5
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v4
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
         with:
           path: .
+          # Unique per attempt so reruns never collide with an older artifact.
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - uses: actions/deploy-pages@v4
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
