@@ -4,9 +4,9 @@ Personal Cydia/APT repository for iOS tweaks.
 
 ## Add this source in Cydia
 
-`https://huyzen-dev.github.io/HuyRepo/`
+`https://huyzen-dev.github.io/`
 
-This is a **flat repository**. Add the URL above as the source in Cydia. Its APT distribution offset is `./`; do not add the GitHub repository URL or the account homepage URL.
+This is a **flat repository**. Add the URL above as the source in Cydia. Its APT distribution offset is `./`; do not add the GitHub repository URL.
 
 The published root contains:
 
