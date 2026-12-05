@@ -1,28 +1,150 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HuyRepo</title>
-  <meta name="description" content="HuyRepo — personal Cydia repository.">
+  <meta name="theme-color" content="#101521">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>HuyRepo — Cydia Repository</title>
+  <meta name="description" content="HuyRepo — kho gói Cydia cá nhân. Địa chỉ nguồn chính thức: https://huyzen-dev.github.io/">
   <style>
-    :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #10131a; color: #eef2ff; }
-    main { width: min(90%, 560px); box-sizing: border-box; padding: 36px; border: 1px solid #2b3445; border-radius: 18px; background: #171d29; }
-    h1 { margin: 0 0 10px; font-size: 2.2rem; }
-    p { color: #b8c2d6; line-height: 1.6; }
-    code { color: #a9c7ff; overflow-wrap: anywhere; }
-    a { color: #8db8ff; }
-    .source { margin-top: 22px; padding: 14px; border-radius: 10px; background: #0d1119; }
+    :root {
+      color-scheme: dark;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #101521;
+      color: #edf2ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 16px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(71, 105, 190, .22), transparent 42%),
+        radial-gradient(ellipse at 100% 100%, rgba(39, 170, 144, .13), transparent 40%),
+        #101521;
+    }
+    main { width: min(100%, 680px); }
+    .panel {
+      border: 1px solid #29344a;
+      border-radius: 22px;
+      padding: clamp(22px, 5vw, 42px);
+      background: rgba(24, 32, 48, .96);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
+    }
+    .eyebrow {
+      color: #9bb7ff;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 12px 0 8px; font-size: clamp(2.2rem, 8vw, 3.5rem); letter-spacing: -.045em; }
+    .intro { margin: 0; color: #bac6da; line-height: 1.65; }
+    .source-box {
+      margin-top: 28px;
+      padding: 18px;
+      border: 1px solid #33425e;
+      border-radius: 15px;
+      background: #111927;
+    }
+    .source-label { display: block; margin-bottom: 10px; color: #a9b8d2; font-size: .86rem; }
+    .source-url {
+      display: block;
+      color: #c5d6ff;
+      font-size: clamp(.95rem, 3vw, 1.12rem);
+      font-weight: 650;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .button {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 17px;
+      border: 1px solid #4b6597;
+      border-radius: 11px;
+      background: #29477f;
+      color: white;
+      font: inherit;
+      font-weight: 650;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .button.secondary { background: #202b3e; border-color: #3a4860; color: #dce6f8; }
+    .button:focus-visible, a:focus-visible { outline: 3px solid #a9c7ff; outline-offset: 3px; }
+    .status { min-height: 1.3em; margin: 10px 0 0; color: #8fe0bd; font-size: .88rem; }
+    .section { margin-top: 28px; padding-top: 22px; border-top: 1px solid #303b50; }
+    h2 { margin: 0 0 12px; font-size: 1rem; }
+    .files { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+    .files a { color: #a9c7ff; text-decoration: none; }
+    .files a:hover { text-decoration: underline; }
+    .note { margin: 19px 0 0; color: #8492aa; font-size: .82rem; line-height: 1.55; }
+    footer { margin-top: 16px; text-align: center; color: #78869d; font-size: .8rem; }
   </style>
 </head>
 <body>
   <main>
-    <h1>HuyRepo</h1>
-    <p>Personal Cydia repository.</p>
-    <p>Add this source in your package manager:</p>
-    <div class="source"><code>https://huyzen-dev.github.io/</code></div>
-    <p><a href="./Packages.gz">Packages.gz</a> · <a href="./Packages.bz2">Packages.bz2</a> · <a href="./Release">Release</a></p>
+    <section class="panel" aria-labelledby="title">
+      <div class="eyebrow">Personal Cydia Repository</div>
+      <h1 id="title">HuyRepo</h1>
+      <p class="intro">Kho gói cá nhân dành cho thiết bị iOS đời cũ. Dùng địa chỉ nguồn chính thức bên dưới khi thêm repo vào Cydia hoặc Sileo.</p>
+
+      <div class="source-box">
+        <span class="source-label">Địa chỉ repo chính thức</span>
+        <code class="source-url" id="repo-url">https://huyzen-dev.github.io/</code>
+        <div class="actions">
+          <button class="button" id="copy-button" type="button">Sao chép địa chỉ</button>
+          <a class="button secondary" href="cydia://url/https://cydia.saurik.com/api/share#?source=https://huyzen-dev.github.io/">Thêm vào Cydia</a>
+        </div>
+        <p class="status" id="copy-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="section">
+        <h2>Chỉ mục kho gói</h2>
+        <nav class="files" aria-label="Repository indexes">
+          <a href="./Packages">Packages</a>
+          <a href="./Packages.gz">Packages.gz</a>
+          <a href="./Packages.bz2">Packages.bz2</a>
+          <a href="./Release">Release</a>
+        </nav>
+        <p class="note">Đây là flat repository. Khi thêm nguồn thủ công, hãy dùng đúng địa chỉ gốc phía trên; không thêm tên thư mục phụ vào cuối URL.</p>
+      </div>
+    </section>
+    <footer>HuyRepo · Official source: huyzen-dev.github.io</footer>
   </main>
+  <script>
+    const copyButton = document.getElementById("copy-button");
+    const repoUrl = document.getElementById("repo-url").textContent.trim();
+    const copyStatus = document.getElementById("copy-status");
+
+    copyButton.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(repoUrl);
+        } else {
+          const field = document.createElement("textarea");
+          field.value = repoUrl;
+          field.setAttribute("readonly", "");
+          field.style.position = "absolute";
+          field.style.left = "-9999px";
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand("copy");
+          field.remove();
+          if (!copied) throw new Error("Copy unavailable");
+        }
+        copyStatus.textContent = "Đã sao chép địa chỉ repo.";
+      } catch {
+        copyStatus.textContent = "Không thể tự sao chép. Hãy chọn và sao chép địa chỉ hiển thị ở trên.";
+      }
+    });
+  </script>
 </body>
 </html>
