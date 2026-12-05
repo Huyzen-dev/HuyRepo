@@ -12,6 +12,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      package_count: ${{ steps.build_repo.outputs.package_count }}
     permissions:
       contents: read
       pages: read
@@ -25,6 +27,7 @@ jobs:
           sudo apt-get install -y dpkg-dev apt-utils bzip2
 
       - name: Build and validate flat Cydia repository
+        id: build_repo
         shell: bash
         run: |
           set -euo pipefail
@@ -70,6 +73,9 @@ jobs:
             }
           done < <(awk -F': ' '/^Filename: / {print $2}' Packages)
 
+          echo "package_count=$pkg_count" >> "$GITHUB_OUTPUT"
+          echo "Validated $pkg_count package records from $deb_count .deb files."
+
           release_dir="$(mktemp -d)"
           cp Packages Packages.gz Packages.bz2 "$release_dir/"
           apt-ftparchive -o APT::FTPArchive::Release::Origin="Huyzen-dev" -o APT::FTPArchive::Release::Label="HuyRepo" -o APT::FTPArchive::Release::Suite="stable" -o APT::FTPArchive::Release::Version="1.0" -o APT::FTPArchive::Release::Codename="stable" -o APT::FTPArchive::Release::Components="main" -o APT::FTPArchive::Release::Architectures="iphoneos-arm" -o APT::FTPArchive::Release::Description="HuyRepo Cydia repository" release "$release_dir" > Release
@@ -110,3 +116,54 @@ jobs:
         uses: actions/deploy-pages@v5
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Verify published APT repository
+        shell: bash
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_PACKAGE_COUNT: ${{ needs.build.outputs.package_count }}
+        run: |
+          set -euo pipefail
+
+          base_url="${PAGE_URL%/}"
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+
+          curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 3 \
+            "$base_url/Packages.gz" -o "$temp_dir/Packages.gz"
+          curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 3 \
+            "$base_url/Packages" -o "$temp_dir/Packages"
+          curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 3 \
+            "$base_url/Release" -o "$temp_dir/Release"
+
+          gzip -t "$temp_dir/Packages.gz"
+          gzip -cd "$temp_dir/Packages.gz" | cmp - "$temp_dir/Packages"
+
+          actual_count="$(awk '/^Package: / { n++ } END { print n+0 }' "$temp_dir/Packages")"
+          if [ "$actual_count" -ne "$EXPECTED_PACKAGE_COUNT" ]; then
+            echo "::error::Published index has $actual_count packages; expected $EXPECTED_PACKAGE_COUNT"
+            exit 1
+          fi
+
+          grep -q '^Architectures: iphoneos-arm$' "$temp_dir/Release"
+
+          awk -F': ' '/^Filename: / { print $2 }' "$temp_dir/Packages" > "$temp_dir/filenames"
+          filename_count="$(wc -l < "$temp_dir/filenames" | tr -d ' ')"
+          if [ "$filename_count" -ne "$EXPECTED_PACKAGE_COUNT" ]; then
+            echo "::error::Published index has $filename_count package paths; expected $EXPECTED_PACKAGE_COUNT"
+            exit 1
+          fi
+
+          while IFS= read -r package_path; do
+            case "$package_path" in
+              debs/*.deb) ;;
+              *)
+                echo "::error::Unexpected package path: $package_path"
+                exit 1
+                ;;
+            esac
+            curl --head --fail --silent --show-error --location --retry 3 --retry-all-errors \
+              "$base_url/$package_path" >/dev/null
+          done < "$temp_dir/filenames"
+
+          echo "Live repository verified: $actual_count package records and all package URLs are reachable."
